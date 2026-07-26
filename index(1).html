@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý xịt sơn CH - Album & Discord Widget</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #121212; color: #e0e0e0; }
+        
+        /* Bố cục chia đôi: bên trái làm việc, bên phải hiện danh sách online */
+        .main-layout { display: flex; gap: 20px; max-width: 1200px; margin: auto; align-items: flex-start; }
+        
+        .container { flex: 3; background: #1e1e1e; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 1px solid #333; }
+        
+        /* Khung danh sách thành viên online Discord */
+        .discord-sidebar { flex: 1; background: #1e1e1e; padding: 10px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 1px solid #333; position: sticky; top: 20px; min-width: 280px; }
+        
+        h2, h3, .widget-title { text-align: center; color: #ffffff; margin-top: 0; }
+        .widget-title { font-size: 16px; margin-bottom: 10px; color: #5865F2; font-weight: bold; }
+        
+        .top-banner { background: linear-gradient(135deg, #2c3e50, #1a252f); border: 1px solid #f1c40f; color: #fff; padding: 15px; border-radius: 6px; text-align: left; margin-bottom: 20px; font-size: 15px; display: none; line-height: 1.6; }
+        .top-banner h4 { margin: 0 0 5px 0; color: #f1c40f; text-align: center; font-size: 16px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #bbbbbb; }
+        
+        input[type="text"], input[type="number"], input[type="file"] { width: 100%; padding: 8px; border: 1px solid #444; border-radius: 4px; box-sizing: border-box; background-color: #2a2a2a; color: #fff; }
+        input[type="file"] { background: #252525; cursor: pointer; color: #aaa; }
+        
+        .inline-group { display: flex; gap: 20px; align-items: center; margin-top: 10px; }
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        button, a.btn-link { flex: 1; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 15px; font-weight: bold; transition: 0.2s; min-width: 120px; text-align: center; text-decoration: none; display: inline-block; box-sizing: border-box; }
+        
+        .btn-submit { background-color: #2ecc71; color: white; }
+        .btn-submit:hover { background-color: #27ae60; }
+        .btn-discord { background-color: #5865F2; color: white; }
+        .btn-discord:hover { background-color: #4752C4; }
+        .btn-join-discord { background-color: #9b59b6; color: white; }
+        .btn-join-discord:hover { background-color: #8e44ad; }
+        
+        .btn-admin-toggle { background-color: #555555; color: white; }
+        .btn-admin-toggle:hover { background-color: #444444; }
+        
+        .btn-reset { background-color: #e74c3c; color: white; display: none; }
+        .btn-reset:hover { background-color: #c0392b; }
+        
+        .admin-config { background-color: #252525; padding: 15px; border-radius: 6px; border: 1px dashed #555; margin-bottom: 15px; display: none; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: #1e1e1e; }
+        th, td { border: 1px solid #333; padding: 10px; text-align: center; }
+        th { background-color: #2a2a2a; color: #ffffff; }
+        tr:nth-child(even) { background-color: #252525; }
+        
+        .btn-action { padding: 4px 10px; font-size: 13px; border-radius: 3px; border: none; cursor: pointer; font-weight: bold; flex: none; min-width: auto; }
+        .btn-view { background-color: #f39c12; color: white; margin-right: 5px; }
+        .btn-view:hover { background-color: #d35400; }
+        .btn-view:disabled { background-color: #444; color: #777; cursor: not-allowed; }
+        
+        .btn-delete { background-color: #c0392b; color: white; display: none; padding: 4px 10px; font-size: 13px; border-radius: 3px; border: none; cursor: pointer; font-weight: bold;}
+
+        .badge-top1 { background-color: #f1c40f; color: #121212; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 5px; display: inline-block; }
+        .badge-top2 { background-color: #bdc3c7; color: #121212; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 5px; display: inline-block; }
+        .badge-top3 { background-color: #e67e22; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 5px; display: inline-block; }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.9); align-items: center; justify-content: center; flex-direction: column; }
+        .modal-content { max-width: 85%; max-height: 70%; border-radius: 8px; border: 2px solid #555; }
+        .close-modal { position: absolute; top: 20px; right: 30px; color: white; font-size: 40px; font-weight: bold; cursor: pointer; }
+        
+        .album-controls { margin-top: 15px; display: flex; gap: 15px; align-items: center; color: #fff; font-size: 16px; font-weight: bold; }
+        .btn-nav { background-color: #34495e; color: white; padding: 8px 16px; border-radius: 4px; font-size: 14px; }
+        .btn-nav:hover { background-color: #2c3e50; }
+        .image-info { color: #f1c40f; font-size: 14px; margin-top: 5px; }
+
+        @media (max-width: 768px) {
+            .main-layout { flex-direction: column; }
+            .discord-sidebar { width: 100%; box-sizing: border-box; position: static; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    <!-- KHU VỰC QUẢN LÝ CHÍNH -->
+    <div class="container">
+        <h2>Bảng Quản Lý Xịt Sơn CH</h2>
+        
+        <div id="topRankBanner" class="top-banner"></div>
+        
+        <!-- Cấu hình Webhook của Admin -->
+        <div id="adminConfigArea" class="admin-config">
+            <label style="color: #5865F2; font-weight: bold;">🔗 Nhập Webhook URL của kênh Discord:</label>
+            <input type="text" id="webhookUrlInput" placeholder="https://discord.com/api/webhooks/..." onchange="saveWebhook()">
+        </div>
+        
+        <div class="form-group">
+            <label>Tên thành viên:</label>
+            <input type="text" id="memberName" placeholder="Nhập tên thành viên...">
+        </div>
+        
+        <div class="inline-group">
+            <div class="form-group" style="flex: 1;">
+                <label>Số bình xịt sơn vừa kiếm được:</label>
+                <input type="number" id="paintInput" value="0" min="0">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label style="color: #e74c3c;">Bắt buộc đính kèm ảnh bằng chứng:</label>
+                <input type="file" id="proofImage" accept="image/*">
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-submit" onclick="updateMember()">Cập Nhật Điểm Danh</button>
+            <button class="btn-discord" onclick="sendToDiscord()">Báo Cáo Discord</button>
+            <a class="btn-link btn-join-discord" href="https://discord.gg/z4rrcmy2UF" target="_blank">Tham Gia Discord</a>
+            <button class="btn-admin-toggle" onclick="toggleAdmin()">Quyền Admin</button>
+            <button id="mainResetBtn" class="btn-reset" onclick="resetAllData()">Reset Toàn Bộ Dữ Liệu</button>
+        </div>
+
+        <h3>Danh Sách Hoạt Động Tích Lũy</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên Thành Viên</th>
+                    <th>Hôm Nay Xịt</th>
+                    <th>Tổng Tích Lũy</th>
+                    <th>Thời Gian</th>
+                    <th>Ảnh Bằng Chứng</th>
+                    <th>Hành Động</th>
+                </tr>
+            </thead>
+            <tbody id="memberTableBody">
+                <!-- Dữ liệu hiển thị tại đây -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- KHU VỰC THÀNH VIÊN ONLINE DISCORD -->
+    <div class="discord-sidebar">
+        <div class="widget-title">🟢 THÀNH VIÊN ONLINE</div>
+        <!-- Đã cập nhật ID máy chủ chính xác của bạn -->
+        <iframe src="https://discord.com/widget?id=1515557502559850566&theme=dark" width="100%" height="500" allowtransparency="true" frameborder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>
+    </div>
+</div>
+
+<!-- Giao diện Popup Album Ảnh -->
+<div id="imageModal" class="modal">
+    <span class="close-modal" onclick="closeModal()">&times;</span>
+    <img class="modal-content" id="imgTarget">
+    <div class="image-info" id="imgInfoTarget">Thời gian nộp: --:--</div>
+    <div class="album-controls">
+        <button class="btn-nav" onclick="changeImage(-1)">◀ Ảnh Trước</button>
+        <span id="albumIndexDisplay">0 / 0</span>
+        <button class="btn-nav" onclick="changeImage(1)">Ảnh Sau ▶</button>
+    </div>
+</div>
+
+<script>
+    let members = JSON.parse(localStorage.getItem('gamePaintDataRankedTrack')) || [];
+    const ADMIN_PASSWORD = "ch"; 
+    let isAdminActive = false;
+
+    let currentAlbum = [];
+    let currentAlbumIndex = 0;
+
+    window.onload = function() {
+        renderTable();
+        const savedWebhook = localStorage.getItem('discordWebhookUrlPaint');
+        if(savedWebhook) {
+            document.getElementById('webhookUrlInput').value = savedWebhook;
+        }
+    };
+
+    function saveWebhook() {
+        const url = document.getElementById('webhookUrlInput').value.trim();
+        localStorage.setItem('discordWebhookUrlPaint', url);
+    }
+
+    function getCurrentFormattedTime() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        return `${hours}:${minutes} ${day}/${month}`;
+    }
+
+    function toggleAdmin() {
+        if (!isAdminActive) {
+            const pass = prompt("Nhập mật mã xác thực Admin:");
+            if (pass && pass.toLowerCase() === ADMIN_PASSWORD) {
+                isAdminActive = true;
+                alert("🔓 Đã kích hoạt quyền Admin thành công!");
+            } else {
+                alert("❌ Sai mật mã rồi bạn ơi!");
+            }
+        } else {
+            isAdminActive = false;
+            alert("🔒 Đã thoát chế độ Admin.");
+        }
+        applyAdminUI();
+    }
+
+    function applyAdminUI() {
+        const resetBtn = document.getElementById('mainResetBtn');
+        const configArea = document.getElementById('adminConfigArea');
+        const deleteButtons = document.querySelectorAll('.btn-delete');
+        
+        if (isAdminActive) {
+            resetBtn.style.display = "block";
+            configArea.style.display = "block";
+            deleteButtons.forEach(btn => btn.style.display = "inline-block");
+        } else {
+            resetBtn.style.display = "none";
+            configArea.style.display = "none";
+            deleteButtons.forEach(btn => btn.style.display = "none");
+        }
+    }
+
+    function sendToDiscord() {
+        const webhookUrl = localStorage.getItem('discordWebhookUrlPaint');
+        if (!webhookUrl || webhookUrl === "") {
+            alert("❌ Bạn chưa cấu hình Link Webhook! Hãy bật 'Quyền Admin' (mật mã: ch) để dán link Webhook vào ô cấu hình nhé.");
+            return;
+        }
+
+        if (members.length === 0) {
+            alert("Không có dữ liệu thành viên nào để báo cáo!");
+            return;
+        }
+
+        let messageContent = "====================================\n";
+        messageContent += `📊 **BÁO CÁO KẾT QUẢ XỊT SƠN CH** (${getCurrentFormattedTime()})\n`;
+        messageContent += "====================================\n\n";
+
+        let sortedMembers = [...members].sort((a,b) => (b.todayPaint || 0) - (a.todayPaint || 0));
+
+        sortedMembers.forEach((m, index) => {
+            let rankEmoji = "🔹";
+            if(index === 0 && m.todayPaint > 0) rankEmoji = "🥇";
+            else if(index === 1 && m.todayPaint > 0) rankEmoji = "🥈";
+            else if(index === 2 && m.todayPaint > 0) rankEmoji = "🥉";
+
+            const countPhotos = m.imagesAlbum ? m.imagesAlbum.length : 0;
+            messageContent += `${rankEmoji} **${m.name}**\n   + Hôm nay: \`${m.todayPaint || 0} bình\`\n   + Tích lũy: \`${m.totalPaint || 0} bình\`\n   + Số lần nộp ảnh: \`${countPhotos} lần\`\n   + Lần cuối: *${m.time || '--:--'}*\n\n`;
+        });
+        messageContent += "====================================";
+
+        fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: messageContent })
+        })
+        .then(res => {
+            if(res.ok) {
+                alert("🚀 Báo cáo đã được bắn thẳng vào kênh Discord thành công!");
+            } else {
+                alert("❌ Lỗi gửi tin: Kiểm tra lại link Webhook Discord.");
+            }
+        })
+        .catch(err => {
+            alert("❌ Lỗi kết nối: " + err);
+        });
+    }
+
+    function updateMember() {
+        const name = document.getElementById('memberName').value.trim();
+        const paintAmount = parseInt(document.getElementById('paintInput').value) || 0;
+        const imageInput = document.getElementById('proofImage');
+
+        if (!name) {
+            alert("Vui lòng điền tên thành viên nhé!");
+            return;
+        }
+
+        if (imageInput.files.length === 0) {
+            alert("⚠️ LỖI: Bạn bắt buộc phải tải lên hình ảnh bằng chứng mới có thể cập nhật!");
+            return;
+        }
+
+        const file = imageInput.files[0];
+        const reader = new FileReader();
+
+        reader.onloadend = function() {
+            const base64Image = reader.result;
+            const timeStamp = getCurrentFormattedTime();
+            let member = members.find(m => m.name.toLowerCase() === name.toLowerCase());
+
+            const newImageObj = {
+                src: base64Image,
+                time: timeStamp,
+                amount: paintAmount
+            };
+
+            if (member) {
+                member.todayPaint = parseInt(member.todayPaint || 0) + paintAmount;
+                member.totalPaint = parseInt(member.totalPaint || 0) + paintAmount;
+                member.time = timeStamp;
+                
+                if (!member.imagesAlbum) {
+                    member.imagesAlbum = [];
+                }
+                member.imagesAlbum.push(newImageObj);
+            } else {
+                members.push({
+                    id: Date.now(),
+                    name: name,
+                    todayPaint: paintAmount,
+                    totalPaint: paintAmount,
+                    time: timeStamp,
+                    imagesAlbum: [newImageObj]
+                });
+            }
+
+            saveData();
+            renderTable();
+
+            document.getElementById('memberName').value = '';
+            document.getElementById('paintInput').value = '0';
+            imageInput.value = '';
+        };
+
+        reader.readAsDataURL(file);
+    }
+
+    function deleteMember(id) {
+        if (confirm("Bạn muốn xóa thành viên này khỏi danh sách?")) {
+            members = members.filter(m => m.id !== id);
+            saveData();
+            renderTable();
+        }
+    }
+
+    function resetAllData() {
+        if (confirm("⚠️ XÁC NHẬN RESET CUỐI NGÀY: Số bình, toàn bộ Album ảnh và thời gian của mọi người sẽ bị xóa sạch. Tên thành viên vẫn giữ nguyên. Xác nhận?")) {
+            members.forEach(m => { 
+                m.todayPaint = 0; 
+                m.totalPaint = 0;
+                m.time = "--:--";
+                m.imagesAlbum = [];
+            });
+            saveData();
+            renderTable();
+            alert("💥 Đã reset dữ liệu ngày hôm nay! Album ảnh của mọi người đã trống.");
+        }
+    }
+
+    function saveData() {
+        try {
+            localStorage.setItem('gamePaintDataRankedTrack', JSON.stringify(members));
+        } catch (e) {
+            alert("⚠️ Trình duyệt đầy dung lượng lưu trữ do ảnh quá nhiều! Hãy ấn nút Reset Toàn Bộ Dữ Liệu để giải phóng.");
+        }
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('memberTableBody');
+        const banner = document.getElementById('topRankBanner');
+        tbody.innerHTML = '';
+
+        let scores = members.map(m => m.todayPaint).filter(score => score > 0);
+        let uniqueScores = [...new Set(scores)].sort((a, b) => b - a);
+
+        const top1Score = uniqueScores[0] || 0;
+        const top2Score = uniqueScores[1] || 0;
+        const top3Score = uniqueScores[2] || 0;
+
+        let top1List = top1Score > 0 ? members.filter(m => m.todayPaint === top1Score).map(m => m.name) : [];
+        let top2List = top2Score > 0 ? members.filter(m => m.todayPaint === top2Score).map(m => m.name) : [];
+        let top3List = top3Score > 0 ? members.filter(m => m.todayPaint === top3Score).map(m => m.name) : [];
+
+        if (top1Score > 0) {
+            let bannerHTML = `<h4>🏆 BẢNG VÀNG HÔM NAY 🏆</h4>`;
+            bannerHTML += `🥇 <b>Top 1:</b> ${top1List.join(', ')} (${top1Score} bình)<br>`;
+            if (top2Score > 0) bannerHTML += `🥈 <b>Top 2:</b> ${top2List.join(', ')} (${top2Score} bình)<br>`;
+            if (top3Score > 0) bannerHTML += `🥉 <b>Top 3:</b> ${top3List.join(', ')} (${top3Score} bình)`;
+            
+            banner.innerHTML = bannerHTML;
+            banner.style.display = "block";
+        } else {
+            banner.style.display = "none";
+        }
+
+        members.forEach(m => {
+            const row = document.createElement('tr');
+            const todayPaintValue = m.todayPaint !== undefined ? m.todayPaint : 0;
+            const totalPaintValue = m.totalPaint !== undefined ? m.totalPaint : 0;
+            const timeValue = m.time || "--:--";
+            
+            const tdName = document.createElement('td');
+            tdName.appendChild(document.createTextNode(m.name));
+            
+            if (todayPaintValue > 0) {
+                if (todayPaintValue === top1Score) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge-top1';
+                    badge.innerText = '👑 TOP 1';
+                    tdName.appendChild(badge);
+                } else if (todayPaintValue === top2Score) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge-top2';
+                    badge.innerText = '🥈 TOP 2';
+                    tdName.appendChild(badge);
+                } else if (todayPaintValue === top3Score) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge-top3';
+                    badge.innerText = '🥉 TOP 3';
+                    tdName.appendChild(badge);
+                }
+            }
+
+            row.appendChild(tdName);
+
+            const photoCount = (m.imagesAlbum && m.imagesAlbum.length) ? m.imagesAlbum.length : 0;
+            const hasImage = photoCount > 0 ? "" : "disabled";
+            const btnText = photoCount > 0 ? `Xem Ảnh (${photoCount})` : "Không có ảnh";
+
+            row.innerHTML += `
+                <td style="color: #2ecc71; font-weight: bold; font-size: 16px;">${todayPaintValue} bình</td>
+                <td style="color: #f1c40f; font-weight: bold; font-size: 16px;">${totalPaintValue} bình</td>
+                <td style="color: #aaaaaa; font-size: 14px;">${timeValue}</td>
+                <td>
+                    <button class="btn-action btn-view" ${hasImage} onclick="openAlbum('${m.id}')">${btnText}</button>
+                </td>
+                <td>
+                    <button class="btn-action btn-delete" onclick="deleteMember(${m.id})">Xóa</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        applyAdminUI();
+    }
+
+    function openAlbum(id) {
+        const member = members.find(m => m.id == id);
+        if (member && member.imagesAlbum && member.imagesAlbum.length > 0) {
+            currentAlbum = member.imagesAlbum;
+            currentAlbumIndex = 0;
+            showImageInModal();
+            document.getElementById('imageModal').style.display = "flex";
+        }
+    }
+
+    function showImageInModal() {
+        if (currentAlbum.length === 0) return;
+        
+        const imgTarget = document.getElementById('imgTarget');
+        const imgInfoTarget = document.getElementById('imgInfoTarget');
+        const indexDisplay = document.getElementById('albumIndexDisplay');
+        
+        const currentData = currentAlbum[currentAlbumIndex];
+        
+        imgTarget.src = currentData.src;
+        imgInfoTarget.innerText = `Lần nộp này: +${currentData.amount} bình | Vào lúc: ${currentData.time}`;
+        indexDisplay.innerText = `${currentAlbumIndex + 1} / ${currentAlbum.length}`;
+    }
+
+    function changeImage(direction) {
+        currentAlbumIndex += direction;
+        
+        if (currentAlbumIndex < 0) {
+            currentAlbumIndex = currentAlbum.length - 1;
+        } else if (currentAlbumIndex >= currentAlbum.length) {
+            currentAlbumIndex = 0;
+        }
+        
+        showImageInModal();
+    }
+
+    function closeModal() {
+        document.getElementById('imageModal').style.display = "none";
+    }
+</script>
+
+</body>
+</html>
